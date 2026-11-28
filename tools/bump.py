@@ -37,7 +37,7 @@ def bump(old, new):
     write('index.html', s)
 
     s = read('sw.js')
-    s = re.sub(r"var VERSION = 'v(\d+)';", lambda m: "var VERSION = 'v%d';" % (int(m.group(1)) + 1), s)
+    s = re.sub(r"var VERSION = 'v\d+';", "var VERSION = 'v%d';" % n, s)
     s = s.replace('?v=%d' % o, '?v=%d' % n)
     write('sw.js', s)
 

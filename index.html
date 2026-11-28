@@ -16,7 +16,7 @@
   <script>
     /* 版本自我修復：確保手機唔會長期停留喺舊 cache（見到舊版本徽章就靠呢段） */
     (function () {
-      var V = '78';
+      var V = '82';
       var KEY = 'mj-dirty';
 
       // 只清 cache，唔 unregister SW——保留 SW 先可以令 practice.html 呢類舊網址
@@ -63,7 +63,7 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=78">
+  <link rel="stylesheet" href="css/style.css?v=82">
 </head>
 <body>
   <div class="app">
@@ -223,6 +223,17 @@
           </section>
 
           <section class="panel" id="pAnswer" aria-live="polite" hidden></section>
+
+          <section class="panel" id="pReview" aria-labelledby="pReviewTitle">
+            <div class="panel-head">
+              <h2 id="pReviewTitle">步驟檢討 <span class="counter counter--dim" id="pReviewCount">未有紀錄</span></h2>
+              <div class="panel-actions">
+                <button type="button" class="ghost" id="pReviewClear">清空</button>
+              </div>
+            </div>
+            <p class="panel-note">逐手記住你每一步嘅選擇，同引擎最佳比較：錯喺邊、差幾多（向聽／有效牌／入聽質素）、當時手牌。紀錄存喺呢部裝置。</p>
+            <div id="pReviewBody"></div>
+          </section>
         <div class="notes">
       <p>答案以「向聽數 → 有效牌張數 × √入聽質素（進張之後平均聽幾多張，可碰嘅對子加權）」為準；<strong>分數相差 5% 以內當一樣好</strong>，兩隻都算答對。</p>
       <p>每題都有隨機牌河（同其他玩家嘅碰），剩餘張數會跟住變；兩向聽嘅題目要揀兩次——揀完會隨機摸一隻再揀。</p>
@@ -299,7 +310,7 @@
     </main>
 
     <footer class="foot">
-      <p class="foot__ver">版本 <span class="build" id="buildTag">v78</span> · <a href="#" class="foot__update" onclick="mjForceUpdate(event);return false;">強制更新</a></p>
+      <p class="foot__ver">版本 <span class="build" id="buildTag">v82</span> · <a href="#" class="foot__update" onclick="mjForceUpdate(event);return false;">強制更新</a></p>
     </footer>
   </div>
 
@@ -312,12 +323,12 @@
     </button>
   </div>
 
-  <script src="js/mahjong.js?v=78"></script>
-  <script src="js/ui-tiles.js?v=78"></script>
-  <script src="js/app.js?v=78"></script>
-  <script src="js/practice.js?v=78"></script>
-  <script src="js/battle.js?v=78"></script>
-  <script src="js/battle-ui.js?v=78"></script>
+  <script src="js/mahjong.js?v=82"></script>
+  <script src="js/ui-tiles.js?v=82"></script>
+  <script src="js/app.js?v=82"></script>
+  <script src="js/practice.js?v=82"></script>
+  <script src="js/battle.js?v=82"></script>
+  <script src="js/battle-ui.js?v=82"></script>
   <script>
     /* 單頁切換：計算器 ／ 練習 用 tab，唔再跳頁 */
     (function () {

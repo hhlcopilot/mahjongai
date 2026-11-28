@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var BUILD = 'v78';
+  var BUILD = 'v82';
 
   var M = window.MahjongCore;
   var T = window.TileUI;
@@ -31,7 +31,10 @@
     optNoHonors: document.getElementById('pOptNoHonors'),
     jokerBadge: document.getElementById('pJokerBadge'),
     newBtn: document.getElementById('pNewBtn'),
-    skipBtn: document.getElementById('pSkipBtn')
+    skipBtn: document.getElementById('pSkipBtn'),
+    reviewCount: document.getElementById('pReviewCount'),
+    reviewBody: document.getElementById('pReviewBody'),
+    reviewClear: document.getElementById('pReviewClear')
   };
 
   /* ---------------- 成績 ---------------- */
@@ -47,6 +50,30 @@
       }
     } catch (e) { /* 忽略 */ }
     return { total: 0, correct: 0, streak: 0, best: 0 };
+  }
+
+  /* ---------------- 步驟紀錄（檢討用） ---------------- */
+
+  var LOG_KEY = 'mahjong_practice_log';
+  var LOG_MAX = 60;
+  var log = loadLog();
+
+  function loadLog() {
+    try {
+      var raw = window.localStorage.getItem(LOG_KEY);
+      if (raw) {
+        var a = JSON.parse(raw);
+        if (Object.prototype.toString.call(a) === '[object Array]') return a;
+      }
+    } catch (e) { /* 忽略 */ }
+    return [];
+  }
+
+  function saveLog() {
+    try {
+      if (log.length > LOG_MAX) log = log.slice(log.length - LOG_MAX);
+      window.localStorage.setItem(LOG_KEY, JSON.stringify(log));
+    } catch (e) { /* 忽略 */ }
   }
 
   function saveStats() {
@@ -579,30 +606,100 @@
     return r.shanten === 0 ? '聽牌、' + r.ukeire + ' 張有效牌' : r.shanten + ' 向聽、' + r.ukeire + ' 張有效牌';
   }
 
+  function tileSpan(tile, cls) {
+    var span = document.createElement('span');
+    span.className = 'battle-mini' + (cls ? ' ' + cls : '');
+    if (tile === JOKER && opts.joker) span.classList.add('is-joker');
+    span.innerHTML = T.svg(tile);
+    return span;
+  }
+
+  function handStrip(counts, skipTile) {
+    var wrap = document.createElement('div');
+    wrap.className = 'step-hand';
+    var c = counts.slice();
+    if (skipTile !== undefined && skipTile >= 0) c[skipTile] -= 1;
+    for (var t = 0; t < 34; t++) {
+      for (var k = 0; k < c[t]; k++) wrap.appendChild(tileSpan(t));
+    }
+    return wrap;
+  }
+
+  // 每一步嘅詳細檢討：你打咩、應打咩、差幾多、當時手牌
   function renderSteps(steps) {
     if (!steps.length) return null;
     var wrap = document.createElement('div');
     wrap.className = 'step-list';
+
     steps.forEach(function (st) {
+      var isKong = st.kong !== undefined && st.kong !== null;
       var row = document.createElement('div');
-      row.className = 'step-item' + (st.isBest ? ' is-ok' : ' is-no');
-      var head = document.createElement('span');
-      head.className = 'step-label';
-      head.textContent = steps.length > 1 ? '第 ' + st.step + ' 步' : '你揀';
+      row.className = 'step-detail' + (st.isBest ? ' is-ok' : ' is-no');
+
+      var head = document.createElement('div');
+      head.className = 'step-detail-head';
+      var label = document.createElement('span');
+      label.className = 'step-detail-label';
+      label.textContent = '第 ' + st.step + ' 步' + (st.drawn >= 0 ? ' · 摸 ' + M.tileLabel(st.drawn) : '');
+      head.appendChild(label);
+
+      var verdict = document.createElement('span');
+      verdict.className = 'step-detail-verdict';
+      verdict.textContent = st.isBest ? '✓ 打對' : '✗ 可以更好';
+      head.appendChild(verdict);
       row.appendChild(head);
 
-      var body = document.createElement('span');
-      body.className = 'step-body';
-      var pre = st.drawn >= 0 ? '摸 ' + M.tileLabel(st.drawn) + '，' : '';
-      if (st.kong !== undefined && st.kong !== null) {
-        body.innerHTML = pre + '暗槓 <b>' + M.tileLabel(st.kong) + '</b> ' + (st.isBest ? '✓' : '✗');
+      var picks = document.createElement('div');
+      picks.className = 'step-detail-picks';
+      var mine = document.createElement('span');
+      mine.className = 'step-pick';
+      mine.appendChild(document.createTextNode(isKong ? '你槓 ' : '你打 '));
+      mine.appendChild(tileSpan(isKong ? st.kong : st.picked));
+      picks.appendChild(mine);
+
+      var alt = document.createElement('span');
+      alt.className = 'step-best';
+      alt.appendChild(document.createTextNode(isKong ? '應打 ' : '應打 '));
+      alt.appendChild(tileSpan(st.best.discard));
+      picks.appendChild(alt);
+      row.appendChild(picks);
+
+      var stats = document.createElement('div');
+      stats.className = 'step-detail-stats';
+      var bits = [];
+      if (isKong) {
+        if (st.isBest) {
+          bits.push('槓完向聽 ' + st.best.shanten + '，唔會蝕');
+        } else {
+          bits.push('槓完向聽 ' + st.best.shanten + '（比打牌差）');
+        }
       } else {
-        var why = st.isBest ? '✓'
-          : st.missedKong >= 0 ? '✗（應先暗槓 ' + M.tileLabel(st.missedKong) + '）'
-            : '✗（應打 ' + M.tileLabel(st.best.discard) + '）';
-        body.innerHTML = pre + '打 <b>' + M.tileLabel(st.picked) + '</b> ' + why;
+        if (st.missedKong >= 0) {
+          bits.push('應該先暗槓 ' + M.tileLabel(st.missedKong) + '（槓有錢收）');
+        } else {
+          if (st.best.shanten !== st.pickedStat.shanten) {
+            bits.push('向聽 ' + st.pickedStat.shanten + ' → ' + st.best.shanten);
+          }
+          if (st.pickedStat.ukeire !== st.best.ukeire) {
+            bits.push('有效牌 ' + st.pickedStat.ukeire + ' → ' + st.best.ukeire + ' 張');
+          }
+          if (st.pickedStat.refined && st.best.refined &&
+              st.pickedStat.avgWaits !== st.best.avgWaits) {
+            bits.push('入聽後平均聽 ' + st.pickedStat.avgWaits + ' → ' + st.best.avgWaits + ' 張');
+          }
+          if (!bits.length) {
+            bits.push(st.picked === st.best.discard ? '同最佳一致'
+              : '同最佳一樣好（差 5% 內）');
+          }
+        }
       }
-      row.appendChild(body);
+      stats.textContent = bits.join(' · ');
+      row.appendChild(stats);
+
+      if (st.hand && st.hand.length === 34) {
+        row.appendChild(handStrip(st.hand, isKong ? -1 : st.picked));
+      }
+
       wrap.appendChild(row);
     });
     return wrap;
@@ -708,6 +805,97 @@
     el.answerPanel.appendChild(next);
   }
 
+  // 會話級檢討：列出每一步（最新在前），錯嘅排前面
+  function renderReview() {
+    if (!el.reviewBody) return;
+    el.reviewBody.innerHTML = '';
+
+    var wrong = log.filter(function (x) { return !x.isBest; });
+    el.reviewCount.textContent = log.length
+      ? '錯 ' + wrong.length + ' / ' + log.length + ' 步'
+      : '未有紀錄';
+
+    if (!log.length) {
+      var empty = document.createElement('p');
+      empty.className = 'empty-state';
+      empty.textContent = '答過幾手之後，度會列出你每一步嘅選擇同引擎最佳嘅差距。';
+      el.reviewBody.appendChild(empty);
+      return;
+    }
+
+    var shown = wrong.slice().reverse().concat(
+      log.filter(function (x) { return x.isBest; }).slice().reverse()
+    ).slice(0, 20);
+
+    shown.forEach(function (x) {
+      var isKong = x.kind === 'kong';
+      var row = document.createElement('div');
+      row.className = 'review-row' + (x.isBest ? ' is-ok' : ' is-no');
+
+      var head = document.createElement('div');
+      head.className = 'review-head';
+      var tag = document.createElement('span');
+      tag.className = 'review-tag';
+      tag.textContent = '第 ' + x.round + ' 手 · 第 ' + x.step + ' 步' +
+        (x.drawn >= 0 ? ' · 摸 ' + M.tileLabel(x.drawn) : '');
+      head.appendChild(tag);
+      var mark = document.createElement('span');
+      mark.className = 'review-mark';
+      mark.textContent = x.isBest ? '✓' : '✗';
+      head.appendChild(mark);
+      row.appendChild(head);
+
+      var picks = document.createElement('div');
+      picks.className = 'review-picks';
+      var mine = document.createElement('span');
+      mine.className = 'step-pick';
+      mine.appendChild(document.createTextNode(isKong ? '槓 ' : '打 '));
+      mine.appendChild(tileSpan(isKong ? x.kong : x.picked));
+      picks.appendChild(mine);
+
+      if (!x.isBest) {
+        var alt = document.createElement('span');
+        alt.className = 'step-best';
+        alt.appendChild(document.createTextNode('應打 '));
+        alt.appendChild(tileSpan(x.best));
+        picks.appendChild(alt);
+      }
+      row.appendChild(picks);
+
+      var stats = document.createElement('div');
+      stats.className = 'review-stats';
+      var bits = [];
+      if (isKong) {
+        bits.push(x.isBest ? '槓完唔會蝕向聽' : '槓完向聽 ' + x.kongShanten + '，比打牌差');
+      } else if (x.missedKong >= 0) {
+        bits.push('應該先暗槓 ' + M.tileLabel(x.missedKong) + '（槓有錢收）');
+      } else {
+        if (x.bestShanten !== x.pickShanten) bits.push('向聽 ' + x.pickShanten + ' → ' + x.bestShanten);
+        if (x.bestUkeire !== x.pickUkeire) bits.push('有效牌 ' + x.pickUkeire + ' → ' + x.bestUkeire + ' 張');
+        if (x.pickWaits !== x.bestWaits && x.bestWaits) {
+          bits.push('入聽後平均聽 ' + x.pickWaits + ' → ' + x.bestWaits + ' 張');
+        }
+        if (!bits.length) {
+          bits.push(x.picked === x.best ? '同最佳一致' : '同最佳一樣好（差 5% 內）');
+        }
+      }
+      stats.textContent = bits.join(' · ');
+      row.appendChild(stats);
+
+      if (x.hand && x.hand.length === 34) {
+        row.appendChild(handStrip(x.hand, isKong ? -1 : x.picked));
+      }
+      el.reviewBody.appendChild(row);
+    });
+
+    if (log.length > shown.length) {
+      var more = document.createElement('p');
+      more.className = 'panel-note';
+      more.textContent = '只顯示最近 ' + shown.length + ' 步（總共 ' + log.length + ' 步）。';
+      el.reviewBody.appendChild(more);
+    }
+  }
+
   function renderAll() {
     renderHeader();
     renderQuestion();
@@ -749,10 +937,40 @@
       picked: tile,
       isBest: isBest,
       best: state.data.results[0],
-      pickedStat: { shanten: picked.shanten, ukeire: picked.ukeire },
+      pickedStat: {
+        shanten: picked.shanten,
+        ukeire: picked.ukeire,
+        avgWaits: picked.avgWaits,
+        refined: picked.refined
+      },
       missedKong: missedKong,
-      drawn: state.drawn
+      drawn: state.drawn,
+      hand: state.hand.slice()
     });
+
+    log.push({
+      round: state.round,
+      step: state.step,
+      kind: 'discard',
+      picked: tile,
+      isBest: isBest,
+      best: state.data.results[0].discard,
+      bestList: state.data.results.filter(function (r) {
+        return M.sameEfficiency(r, state.data.results[0]);
+      }).map(function (r) { return r.discard; }),
+      pickShanten: picked.shanten,
+      pickUkeire: picked.ukeire,
+      pickWaits: picked.avgWaits,
+      bestShanten: state.data.results[0].shanten,
+      bestUkeire: state.data.results[0].ukeire,
+      bestWaits: state.data.results[0].avgWaits,
+      missedKong: missedKong,
+      drawn: state.drawn,
+      hand: state.hand.slice(),
+      meldCount: (state.melds || []).length
+    });
+    saveLog();
+    renderReview();
 
     // 兩向聽：揀完仲要摸一隻再揀多次
     if (state.step === 1 && state.data.results[0].shanten === 2) {
@@ -802,8 +1020,25 @@
       kong: tile,
       isBest: isBest,
       best: { discard: tile, shanten: ko.shanten, ukeire: ko.ukeire, tiles: [] },
-      drawn: state.drawn
+      drawn: state.drawn,
+      hand: state.hand.slice()
     });
+
+    log.push({
+      round: state.round,
+      step: state.step,
+      kind: 'kong',
+      kong: tile,
+      isBest: isBest,
+      best: state.data.results[0].discard,
+      bestShanten: state.data.results[0].shanten,
+      kongShanten: ko.shanten,
+      drawn: state.drawn,
+      hand: state.hand.slice(),
+      meldCount: (state.melds || []).length
+    });
+    saveLog();
+    renderReview();
 
     // 執行暗槓：四張入副露，補一隻
     state.hand[tile] -= 4;
@@ -896,6 +1131,14 @@
     foot.appendChild(s);
   })();
 
+  if (el.reviewClear) {
+    el.reviewClear.addEventListener('click', function () {
+      log = [];
+      saveLog();
+      renderReview();
+    });
+  }
+
   el.newBtn.addEventListener('click', nextHand);
   el.skipBtn.addEventListener('click', skip);
 
@@ -940,6 +1183,7 @@
     start: function () {
       if (started) return;
       started = true;
+      renderReview();
       nextHand();
     }
   };

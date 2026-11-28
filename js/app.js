@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var BUILD = 'v78';
+  var BUILD = 'v82';
 
   var M = window.MahjongCore;
   var MAX_HAND = 14;

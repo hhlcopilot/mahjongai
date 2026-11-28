@@ -2,19 +2,19 @@
  * 麻雀聽牌效率計算機 — Service Worker
  * 更新流程：改咗 index.html 嘅 ?v= 之後，記得同步改下面 ASSETS 同 CACHE 版本。
  */
-var VERSION = 'v72';
+var VERSION = 'v82';
 var CACHE = 'mahjongai-' + VERSION;
 
 var ASSETS = [
   './',
   './index.html',
-  './css/style.css?v=78',
-  './js/mahjong.js?v=78',
-  './js/ui-tiles.js?v=78',
-  './js/app.js?v=78',
-  './js/practice.js?v=78',
-  './js/battle.js?v=78',
-  './js/battle-ui.js?v=78',
+  './css/style.css?v=82',
+  './js/mahjong.js?v=82',
+  './js/ui-tiles.js?v=82',
+  './js/app.js?v=82',
+  './js/practice.js?v=82',
+  './js/battle.js?v=82',
+  './js/battle-ui.js?v=82',
   './practice.html',
   './manifest.webmanifest',
   './favicon.svg',
@@ -26,7 +26,7 @@ var ASSETS = [
 
 // 34 張牌面圖
 for (var i = 0; i < 34; i++) {
-  ASSETS.push('./tiles/tile-' + (i < 10 ? '0' : '') + i + '.png?v=78');
+  ASSETS.push('./tiles/tile-' + (i < 10 ? '0' : '') + i + '.png?v=82');
 }
 
 self.addEventListener('install', function (event) {

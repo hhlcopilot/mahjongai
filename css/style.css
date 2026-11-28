@@ -149,6 +149,8 @@ body {
   padding: 2px 8px;
   border-radius: 999px;
   font-weight: 500;
+  white-space: nowrap;
+  flex: none;
 }
 
 .counter--dim {
@@ -664,6 +666,13 @@ body {
 .foot__update:active { opacity: 0.6; }
 
 /* ---------- Mobile ---------- */
+@media (max-width: 400px) {
+  .panel-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
 @media (max-width: 520px) {
   :root {
     /* 後備：唔支援 container query 時用 vw 估算 */
@@ -951,6 +960,119 @@ body[data-view="practice"] #dock { display: none !important; }
 }
 
 .notes p { margin: 4px 0; }
+
+/* ---------- 練習：每一步檢討 ---------- */
+.step-detail {
+  border: 1px solid var(--panel-line);
+  border-left: 3px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.step-detail.is-ok { border-left-color: var(--accent); }
+.step-detail.is-no { border-left-color: var(--gold); }
+
+.step-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.step-detail-verdict {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.step-detail.is-ok .step-detail-verdict { color: var(--accent); }
+.step-detail.is-no .step-detail-verdict { color: var(--gold); }
+
+.step-detail-picks,
+.review-picks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.step-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gold);
+}
+
+.step-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+}
+
+.step-detail-picks .battle-mini .tile-img,
+.review-picks .battle-mini .tile-img {
+  height: calc(var(--tile-h) * 0.8);
+  border-radius: 6px;
+}
+
+.step-detail-stats,
+.review-stats {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.step-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 8px;
+  opacity: 0.92;
+}
+
+.step-hand .battle-mini .tile-img {
+  height: calc(var(--tile-h) * 0.62);
+  border-radius: 5px;
+}
+
+/* 會話級檢討 */
+.review-row {
+  border: 1px solid var(--panel-line);
+  border-left: 3px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.review-row.is-ok { border-left-color: rgba(71, 209, 154, 0.6); }
+.review-row.is-no { border-left-color: var(--gold); }
+
+.review-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+}
+
+.review-tag { flex: 1 1 auto; min-width: 0; }
+
+.review-mark { font-weight: 700; }
+.review-row.is-ok .review-mark { color: var(--accent); }
+.review-row.is-no .review-mark { color: var(--gold); }
 
 /* ---------- 實戰（與 AI 對局） ---------- */
 body[data-view="battle"] #dock { display: none !important; }
