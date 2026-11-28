@@ -8,7 +8,7 @@
   var B = root.MahjongBattle;
   var UI = root.TileUI;
 
-  var BUILD = 'v74';
+  var BUILD = 'v76';
 
   var el = {
     optJoker: doc.getElementById('bOptJoker'),

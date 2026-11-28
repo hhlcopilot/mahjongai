@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var BUILD = 'v74';
+  var BUILD = 'v76';
 
   var M = window.MahjongCore;
   var T = window.TileUI;
@@ -68,17 +68,34 @@
     return i < 27 ? i : JOKER;
   }
 
+  // 紅中係百搭：唔會有人攞去碰／槓，亦唔會當刻子或眼嘅一部分
+  function rndSolidTile() {
+    for (var i = 0; i < 40; i++) {
+      var t = rndTile();
+      if (!(opts.joker && t === JOKER)) return t;
+    }
+    var pool = [];
+    for (var x = 0; x < 34; x++) {
+      if (!tileAllowed(x)) continue;
+      if (opts.joker && x === JOKER) continue;
+      pool.push(x);
+    }
+    return pool.length ? pool[randInt(pool.length)] : -1;
+  }
+
   // 香港麻將冇上牌：只會出碰同槓
   function randomMeld(used) {
     for (var tries = 0; tries < 80; tries++) {
       if (Math.random() < 0.72) {
-        var t = rndTile();
+        var t = rndSolidTile();
+        if (t < 0) return null;
         if (used[t] + 3 <= 4) {
           used[t] += 3;
           return { kind: 'pong', tiles: [t, t, t] };
         }
       } else {
-        var k = rndTile();
+        var k = rndSolidTile();
+        if (k < 0) return null;
         if (used[k] + 4 <= 4) {
           used[k] += 4;
           return { kind: 'kong', tiles: [k, k, k, k] };
@@ -115,7 +132,8 @@
           made++;
         }
       } else {
-        var t2 = rndTile();
+        var t2 = rndSolidTile();
+        if (t2 < 0) continue;
         if (used[t2] + counts[t2] <= 1) {
           counts[t2] += 3;
           made++;
@@ -125,8 +143,8 @@
 
     guard = 0;
     while (guard++ < 200) {
-      var pair = rndTile();
-      if (used[pair] + counts[pair] <= 2) {
+      var pair = rndSolidTile();
+      if (pair >= 0 && used[pair] + counts[pair] <= 2) {
         counts[pair] += 2;
         break;
       }
@@ -148,6 +166,23 @@
           counts[to] += 1;
           break;
         }
+      }
+    }
+
+    // 紅中百搭模式：刻意多啲出中（呢個模式就係練百搭），但唔會出現 3 張以上
+    // （三張中做刻子冇意義，紅中應該留嚟做百搭）
+    if (opts.joker) {
+      var wantJokers = Math.random() < 0.5 ? (Math.random() < 0.22 ? 2 : 1) : 0;
+      var haveJ = counts[JOKER];
+      while (haveJ < wantJokers) {
+        var pool2 = [];
+        for (var t4 = 0; t4 < 34; t4++) {
+          if (t4 !== JOKER && counts[t4] > 0) pool2.push(t4);
+        }
+        if (!pool2.length) break;
+        counts[pool2[randInt(pool2.length)]] -= 1;
+        counts[JOKER] += 1;
+        haveJ += 1;
       }
     }
 
@@ -210,7 +245,8 @@
     var wantMeld = Math.random() < 0.5 ? 1 + randInt(2) : 0;
     for (var i = 0; i < wantMeld; i++) {
       for (var tries = 0; tries < 60; tries++) {
-        var t = rndTile();
+        var t = rndSolidTile();
+        if (t < 0) break;
         if (used[t] + 3 <= 4) {
           used[t] += 3;
           otherMelds.push({ kind: 'pong', tiles: [t, t, t] });
@@ -857,7 +893,20 @@
         for (var i = 0; i < (n || 200); i++) out.push(drawTile(state.hand.slice()));
         return out;
       },
-      allowed: tileAllowed
+      allowed: tileAllowed,
+      // 砌 n 個題目，用嚟驗證「紅中唔會做副露／刻子／眼」
+      generate: function (n) {
+        var out = [];
+        for (var i = 0; i < (n || 100); i++) {
+          var c = buildCandidate();
+          if (!c) continue;
+          var p = makePond(c);
+          out.push({ hand: c.hand, melds: c.melds, otherMelds: p.otherMelds, pond: p.pond });
+        }
+        return out;
+      },
+      setNoHonors: function (v) { opts.noHonors = !!v; },
+      setJoker: function (v) { opts.joker = !!v; }
     } : null,
     start: function () {
       if (started) return;
