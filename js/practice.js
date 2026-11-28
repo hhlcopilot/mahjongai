@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var BUILD = 'v76';
+  var BUILD = 'v78';
 
   var M = window.MahjongCore;
   var T = window.TileUI;
@@ -346,23 +346,39 @@
     }
 
     if (state.data && state.data.kongOptions && state.data.kongOptions.length && !state.answered) {
-      var kongBar = document.createElement('div');
-      kongBar.className = 'practice-kong';
       var bestSh = state.data.results[0].shanten;
-      state.data.kongOptions.filter(function (k) { return k.shanten <= bestSh; }).forEach(function (k) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'kong-btn';
-        btn.textContent = '暗槓 ' + M.tileLabel(k.tile);
-        btn.addEventListener('click', onKong.bind(null, k.tile));
-        kongBar.appendChild(btn);
-      });
-      var kongHint = document.createElement('span');
-      kongHint.className = 'kong-hint';
-      kongHint.textContent = '槓有錢收，槓完唔會蝕向聽';
-      kongBar.appendChild(kongHint);
-      el.question.appendChild(kongBar);
+      var okKongs = state.data.kongOptions.filter(function (k) { return k.shanten <= bestSh; });
+
+      if (okKongs.length) {
+        var kongBar = document.createElement('div');
+        kongBar.className = 'practice-kong';
+        okKongs.forEach(function (k) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'kong-btn';
+          btn.textContent = '暗槓 ' + M.tileLabel(k.tile);
+          btn.addEventListener('click', onKong.bind(null, k.tile));
+          kongBar.appendChild(btn);
+        });
+        var kongHint = document.createElement('span');
+        kongHint.className = 'kong-hint';
+        kongHint.textContent = '槓有錢收，槓完唔會蝕向聽';
+        kongBar.appendChild(kongHint);
+        el.question.appendChild(kongBar);
+      } else {
+        // 有得槓但槓完會蝕向聽 → 解釋清楚，唔會出一個冇按鈕嘅空殼
+        var noBar = document.createElement('div');
+        noBar.className = 'practice-kong practice-kong--warn';
+        var warn = document.createElement('span');
+        warn.className = 'kong-hint kong-hint--warn';
+        warn.textContent = state.data.kongOptions.map(function (k) {
+          return '暗槓 ' + M.tileLabel(k.tile) + ' 會蝕向聽（' + bestSh + ' → ' + k.shanten + '）';
+        }).join('、') + '，唔建議';
+        noBar.appendChild(warn);
+        el.question.appendChild(noBar);
+      }
     }
+
 
     if (state.melds.length) {
       var meldWrap = document.createElement('div');
@@ -906,6 +922,19 @@
         return out;
       },
       setNoHonors: function (v) { opts.noHonors = !!v; },
+      // 測試用：直接塞一手牌入 state
+      setHand: function (arr, melds) {
+        state.hand = M.zeros();
+        arr.forEach(function (t) { state.hand[t] += 1; });
+        state.melds = melds || [];
+        state.seen = M.zeros();
+        state.step = 1;
+        state.answered = false;
+        state.pond = [];
+        state.otherMelds = [];
+        state.data = analyzeHand(state.hand);
+        renderAll();
+      },
       setJoker: function (v) { opts.joker = !!v; }
     } : null,
     start: function () {

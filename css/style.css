@@ -1454,6 +1454,14 @@ body[data-view="battle"] #dock { display: none !important; }
 
 .kong-hint { color: var(--text-dim); font-size: 11px; }
 
+/* 有得槓但槓完會蝕向聽：低調提示，唔會有按鈕 */
+.practice-kong--warn {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.kong-hint--warn { color: var(--text-dim); opacity: 0.85; }
+
 .kong-card { border-color: rgba(240, 196, 92, 0.5); margin-bottom: 8px; }
 
 .kong-note {
